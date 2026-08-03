@@ -1,121 +1,120 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useState, type CSSProperties } from 'react'
+import { placeholderDeck } from './data/placeholderDeck'
+import FlashcardStage from './components/FlashcardStage'
+
+const deck = placeholderDeck
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [current, setCurrent] = useState(0)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [score, setScore] = useState(0)
+  const [streak, setStreak] = useState(0)
+  const [bestStreak, setBestStreak] = useState(0)
+  const [finished, setFinished] = useState(false)
+
+  const answeredCount = Math.min(current + (selected !== null ? 1 : 0), deck.length)
+  const progress = (answeredCount / deck.length) * 100
+
+  const handleSelect = (index: number) => {
+    if (selected !== null) return
+    setSelected(index)
+    const correct = deck[current].options[index].isCorrect
+    if (correct) {
+      setScore((value) => value + 1)
+      const nextStreak = streak + 1
+      setStreak(nextStreak)
+      setBestStreak((value) => Math.max(value, nextStreak))
+    } else {
+      setStreak(0)
+    }
+  }
+
+  const handleNext = () => {
+    if (current + 1 < deck.length) {
+      setCurrent((value) => value + 1)
+      setSelected(null)
+    } else {
+      setFinished(true)
+    }
+  }
+
+  const handleRestart = () => {
+    setCurrent(0)
+    setSelected(null)
+    setScore(0)
+    setStreak(0)
+    setBestStreak(0)
+    setFinished(false)
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="header-copy rise">
+          <p className="eyebrow">AWS SAA Practice</p>
+          <h1>Flashcard drills</h1>
+          <p className="sub">
+            Work through multiple-choice questions at your own pace. Choose an answer to see
+            instant feedback and the explanation.
           </p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div className="header-stats rise">
+          <div className="pill-row">
+            <span className="status-pill raised">
+              <span className="led" aria-hidden="true" />
+              Score <b>
+                {score} / {deck.length}
+              </b>
+            </span>
+            <span className="status-pill raised">
+              <span className="led led--neg" aria-hidden="true" />
+              Streak <b>{streak}</b>
+            </span>
+          </div>
+          <div className="progress-row">
+            <div className="track" role="progressbar" aria-valuemin={0} aria-valuemax={deck.length} aria-valuenow={answeredCount} aria-label="Deck progress">
+              <div className="fill" style={{ '--w': `${progress}%` } as CSSProperties} />
+            </div>
+            <span className="progress-num">
+              {answeredCount}/{deck.length}
+            </span>
+          </div>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <main>
+        {finished ? (
+          <section className="end-panel raised rise">
+            <p className="eyebrow">Session complete</p>
+            <p className="stat-value">Final score</p>
+            <p className="end-score">{score}</p>
+            <p className="end-streak">
+              Best streak {bestStreak} · {score}/{deck.length} correct
+            </p>
+            <div className="end-actions">
+              <button type="button" className="btn" onClick={handleRestart}>
+                Run it back
+              </button>
+            </div>
+          </section>
+        ) : (
+          <FlashcardStage
+            key={deck[current].id}
+            question={deck[current]}
+            number={current + 1}
+            total={deck.length}
+            selected={selected}
+            onSelect={handleSelect}
+            onNext={handleNext}
+            isLast={current + 1 === deck.length}
+          />
+        )}
+      </main>
+
+      <footer className="app-footer">
+        Placeholder deck · Session score only · Neumorphism scaffold
+      </footer>
+    </div>
   )
 }
 
