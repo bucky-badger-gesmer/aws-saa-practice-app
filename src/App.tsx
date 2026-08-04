@@ -102,6 +102,15 @@ function App() {
             Work through multiple-choice questions at your own pace. Select your answer, hit
             submit, and review the explanation.
           </p>
+          <p className="study-link">
+            <a
+              href="https://www.cloudpathacademy.com/docs/aws/saa-c03/AWS-Solutions-Architect-Associate-SAA-C03-Domain1"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Study guide: SAA-C03 Domain 1
+            </a>
+          </p>
         </div>
         <div className="header-stats rise">
           <div className="pill-row">
@@ -177,7 +186,7 @@ function App() {
       </main>
 
       <footer className="app-footer">
-        Session score only · Neumorphism scaffold
+        Session score only
       </footer>
     </div>
   )
