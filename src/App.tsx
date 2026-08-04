@@ -1,24 +1,24 @@
 import { useState, type CSSProperties } from 'react'
-import { placeholderDeck } from './data/placeholderDeck'
+import { deck } from './data/deck'
 import FlashcardStage from './components/FlashcardStage'
-
-const deck = placeholderDeck
 
 function App() {
   const [current, setCurrent] = useState(0)
-  const [selected, setSelected] = useState<number | null>(null)
+  const [selected, setSelected] = useState<number[]>([])
+  const [answered, setAnswered] = useState(false)
   const [score, setScore] = useState(0)
   const [streak, setStreak] = useState(0)
   const [bestStreak, setBestStreak] = useState(0)
   const [finished, setFinished] = useState(false)
 
-  const answeredCount = Math.min(current + (selected !== null ? 1 : 0), deck.length)
+  const question = deck[current]
+  const correctCount = question.options.filter((option) => option.isCorrect).length
+  const isMulti = correctCount > 1
+  const answeredCount = Math.min(current + (answered ? 1 : 0), deck.length)
   const progress = (answeredCount / deck.length) * 100
 
-  const handleSelect = (index: number) => {
-    if (selected !== null) return
-    setSelected(index)
-    const correct = deck[current].options[index].isCorrect
+  const grade = (picks: number[]) => {
+    const correct = picks.length === correctCount && picks.every((index) => question.options[index].isCorrect)
     if (correct) {
       setScore((value) => value + 1)
       const nextStreak = streak + 1
@@ -29,10 +29,28 @@ function App() {
     }
   }
 
+  const handleSelect = (index: number) => {
+    if (answered) return
+    if (isMulti) {
+      setSelected((prev) =>
+        prev.includes(index) ? prev.filter((item) => item !== index) : [...prev, index],
+      )
+    } else {
+      setSelected([index])
+    }
+  }
+
+  const handleSubmit = () => {
+    if (selected.length === 0 || answered) return
+    setAnswered(true)
+    grade(selected)
+  }
+
   const handleNext = () => {
     if (current + 1 < deck.length) {
       setCurrent((value) => value + 1)
-      setSelected(null)
+      setSelected([])
+      setAnswered(false)
     } else {
       setFinished(true)
     }
@@ -40,7 +58,8 @@ function App() {
 
   const handleRestart = () => {
     setCurrent(0)
-    setSelected(null)
+    setSelected([])
+    setAnswered(false)
     setScore(0)
     setStreak(0)
     setBestStreak(0)
@@ -54,8 +73,8 @@ function App() {
           <p className="eyebrow">AWS SAA Practice</p>
           <h1>Flashcard drills</h1>
           <p className="sub">
-            Work through multiple-choice questions at your own pace. Choose an answer to see
-            instant feedback and the explanation.
+            Work through multiple-choice questions at your own pace. Select your answer, hit
+            submit, and review the explanation.
           </p>
         </div>
         <div className="header-stats rise">
@@ -99,12 +118,14 @@ function App() {
           </section>
         ) : (
           <FlashcardStage
-            key={deck[current].id}
-            question={deck[current]}
+            key={question.id}
+            question={question}
             number={current + 1}
             total={deck.length}
             selected={selected}
+            answered={answered}
             onSelect={handleSelect}
+            onSubmit={handleSubmit}
             onNext={handleNext}
             isLast={current + 1 === deck.length}
           />
@@ -112,7 +133,7 @@ function App() {
       </main>
 
       <footer className="app-footer">
-        Placeholder deck · Session score only · Neumorphism scaffold
+        Session score only · Neumorphism scaffold
       </footer>
     </div>
   )

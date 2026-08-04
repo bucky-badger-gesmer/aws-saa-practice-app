@@ -10,6 +10,8 @@
   --muted: #6b7285;
   --accent: #0e9f8e;
   --accent-soft: rgba(14, 159, 142, 0.12);
+  --select: #3b82f6;
+  --select-soft: rgba(59, 130, 246, 0.12);
   --neg: #d9534f;
   --neg-soft: rgba(217, 83, 79, 0.1);
   --radius: 22px;
@@ -326,6 +328,16 @@ h1 {
   background: linear-gradient(180deg, #12b3a0, var(--accent));
   box-shadow: 2px 2px 6px rgba(14, 159, 142, 0.4), -1px -1px 3px rgba(255, 255, 255, 0.6);
 }
+.opt--selected {
+  color: var(--select);
+  background: var(--select-soft);
+  box-shadow: inset 4px 4px 9px rgba(59, 130, 246, 0.16), inset -4px -4px 9px var(--shadow-light);
+}
+.opt--selected .opt-letter {
+  color: var(--surface);
+  background: linear-gradient(180deg, #5b9bf0, var(--select));
+  box-shadow: 2px 2px 6px rgba(59, 130, 246, 0.4), -1px -1px 3px rgba(255, 255, 255, 0.6);
+}
 .opt--wrong {
   color: var(--neg);
   background: var(--neg-soft);
@@ -372,6 +384,34 @@ h1 {
 }
 .feedback-copy b {
   color: inherit;
+}
+.feedback-rationale {
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.feedback-rationale b {
+  color: inherit;
+  font-weight: 700;
+}
+.feedback-ref {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  margin-top: 0.6rem;
+}
+.feedback-ref a {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-decoration: none;
+}
+.feedback-ref a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .stage-actions {
   display: flex;

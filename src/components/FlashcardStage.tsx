@@ -6,8 +6,10 @@ interface FlashcardStageProps {
   question: Question
   number: number
   total: number
-  selected: number | null
+  selected: number[]
+  answered: boolean
   onSelect: (index: number) => void
+  onSubmit: () => void
   onNext: () => void
   isLast: boolean
 }
@@ -17,14 +19,19 @@ function FlashcardStage({
   number,
   total,
   selected,
+  answered,
   onSelect,
+  onSubmit,
   onNext,
   isLast,
 }: FlashcardStageProps) {
-  const answered = selected !== null
-  const isCorrect = answered ? question.options[selected].isCorrect : false
-  const correctIndex = question.options.findIndex((option) => option.isCorrect)
-  const correctText = question.options[correctIndex].text
+  const correctCount = question.options.filter((option) => option.isCorrect).length
+  const isCorrect =
+    answered && selected.length === correctCount && selected.every((index) => question.options[index].isCorrect)
+  const correctOptions = question.options.filter((option) => option.isCorrect)
+  const correctText = correctOptions.map((option) => option.text).join(', ')
+  const wrongPicks = answered ? selected.filter((index) => !question.options[index].isCorrect) : []
+  const references = question.references ?? []
 
   return (
     <section className="stage raised rise" aria-label={`Question ${number} of ${total}`}>
@@ -42,7 +49,9 @@ function FlashcardStage({
           let stateClass = ''
           if (answered) {
             if (option.isCorrect) stateClass = 'opt--correct'
-            else if (index === selected) stateClass = 'opt--wrong'
+            else if (selected.includes(index)) stateClass = 'opt--wrong'
+          } else if (selected.includes(index)) {
+            stateClass = 'opt--selected'
           }
           return (
             <button
@@ -51,6 +60,7 @@ function FlashcardStage({
               className={`opt ${stateClass}`}
               onClick={() => onSelect(index)}
               disabled={answered}
+              aria-pressed={selected.includes(index)}
             >
               <span className="opt-letter" aria-hidden="true">
                 {LETTERS[index]}
@@ -60,6 +70,19 @@ function FlashcardStage({
           )
         })}
       </div>
+
+      {!answered && (
+        <div className="stage-actions">
+          <button
+            type="button"
+            className="btn btn--accent"
+            onClick={onSubmit}
+            disabled={selected.length === 0}
+          >
+            Submit answer
+          </button>
+        </div>
+      )}
 
       {answered && (
         <>
@@ -72,10 +95,29 @@ function FlashcardStage({
                   question.explanation
                 ) : (
                   <>
-                    The correct answer is <b>{correctText}</b>. {question.explanation}
+                    The correct {correctCount > 1 ? 'answers are' : 'answer is'} <b>{correctText}</b>.{' '}
+                    {question.explanation}
                   </>
                 )}
               </p>
+              {wrongPicks.map((index) => {
+                const option = question.options[index]
+                if (!option.rationale) return null
+                return (
+                  <p key={index} className="feedback-rationale">
+                    Why <b>{option.text}</b> is wrong: {option.rationale}
+                  </p>
+                )
+              })}
+              {references.length > 0 && (
+                <p className="feedback-ref">
+                  {references.map((url, index) => (
+                    <a key={url} href={url} target="_blank" rel="noreferrer">
+                      {references.length === 1 ? 'Reference' : `Reference ${index + 1}`}
+                    </a>
+                  ))}
+                </p>
+              )}
             </div>
           </div>
           <div className="stage-actions">
