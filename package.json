@@ -4,6 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "build:deck": "node scripts/build-deck.mjs",
+    "predev": "node scripts/build-deck.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
