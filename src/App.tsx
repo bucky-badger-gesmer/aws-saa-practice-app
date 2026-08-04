@@ -1,8 +1,22 @@
 import { useState, type CSSProperties } from 'react'
 import { deck } from './data/deck'
+import type { Question } from './types'
 import FlashcardStage from './components/FlashcardStage'
 
+type DeckMode = 'ordered' | 'shuffled'
+
+function shuffle(items: Question[]): Question[] {
+  const copy = [...items]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy
+}
+
 function App() {
+  const [mode, setMode] = useState<DeckMode>('ordered')
+  const [questions, setQuestions] = useState<Question[]>(deck)
   const [current, setCurrent] = useState(0)
   const [selected, setSelected] = useState<number[]>([])
   const [answered, setAnswered] = useState(false)
@@ -11,11 +25,11 @@ function App() {
   const [bestStreak, setBestStreak] = useState(0)
   const [finished, setFinished] = useState(false)
 
-  const question = deck[current]
+  const question = questions[current]
   const correctCount = question.options.filter((option) => option.isCorrect).length
   const isMulti = correctCount > 1
-  const answeredCount = Math.min(current + (answered ? 1 : 0), deck.length)
-  const progress = (answeredCount / deck.length) * 100
+  const answeredCount = Math.min(current + (answered ? 1 : 0), questions.length)
+  const progress = (answeredCount / questions.length) * 100
 
   const grade = (picks: number[]) => {
     const correct = picks.length === correctCount && picks.every((index) => question.options[index].isCorrect)
@@ -47,7 +61,7 @@ function App() {
   }
 
   const handleNext = () => {
-    if (current + 1 < deck.length) {
+    if (current + 1 < questions.length) {
       setCurrent((value) => value + 1)
       setSelected([])
       setAnswered(false)
@@ -56,7 +70,7 @@ function App() {
     }
   }
 
-  const handleRestart = () => {
+  const resetSession = () => {
     setCurrent(0)
     setSelected([])
     setAnswered(false)
@@ -64,6 +78,18 @@ function App() {
     setStreak(0)
     setBestStreak(0)
     setFinished(false)
+  }
+
+  const handleModeChange = (nextMode: DeckMode) => {
+    if (nextMode === mode) return
+    setMode(nextMode)
+    setQuestions(nextMode === 'shuffled' ? shuffle(deck) : deck)
+    resetSession()
+  }
+
+  const handleRestart = () => {
+    if (mode === 'shuffled') setQuestions(shuffle(deck))
+    resetSession()
   }
 
   return (
@@ -79,10 +105,28 @@ function App() {
         </div>
         <div className="header-stats rise">
           <div className="pill-row">
+            <div className="mode-toggle raised" role="group" aria-label="Question order">
+              <button
+                type="button"
+                className={`mode-btn ${mode === 'ordered' ? 'mode-btn--on' : ''}`}
+                onClick={() => handleModeChange('ordered')}
+                aria-pressed={mode === 'ordered'}
+              >
+                In order
+              </button>
+              <button
+                type="button"
+                className={`mode-btn ${mode === 'shuffled' ? 'mode-btn--on' : ''}`}
+                onClick={() => handleModeChange('shuffled')}
+                aria-pressed={mode === 'shuffled'}
+              >
+                Shuffle
+              </button>
+            </div>
             <span className="status-pill raised">
               <span className="led" aria-hidden="true" />
               Score <b>
-                {score} / {deck.length}
+                {score} / {questions.length}
               </b>
             </span>
             <span className="status-pill raised">
@@ -90,14 +134,14 @@ function App() {
               Streak <b>{streak}</b>
             </span>
           </div>
-          <div className="progress-row">
-            <div className="track" role="progressbar" aria-valuemin={0} aria-valuemax={deck.length} aria-valuenow={answeredCount} aria-label="Deck progress">
-              <div className="fill" style={{ '--w': `${progress}%` } as CSSProperties} />
+            <div className="progress-row">
+              <div className="track" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={answeredCount} aria-label="Deck progress">
+                <div className="fill" style={{ '--w': `${progress}%` } as CSSProperties} />
+              </div>
+              <span className="progress-num">
+                {answeredCount}/{questions.length}
+              </span>
             </div>
-            <span className="progress-num">
-              {answeredCount}/{deck.length}
-            </span>
-          </div>
         </div>
       </header>
 
@@ -108,7 +152,7 @@ function App() {
             <p className="stat-value">Final score</p>
             <p className="end-score">{score}</p>
             <p className="end-streak">
-              Best streak {bestStreak} · {score}/{deck.length} correct
+              Best streak {bestStreak} · {score}/{questions.length} correct
             </p>
             <div className="end-actions">
               <button type="button" className="btn" onClick={handleRestart}>
@@ -121,13 +165,13 @@ function App() {
             key={question.id}
             question={question}
             number={current + 1}
-            total={deck.length}
+            total={questions.length}
             selected={selected}
             answered={answered}
             onSelect={handleSelect}
             onSubmit={handleSubmit}
             onNext={handleNext}
-            isLast={current + 1 === deck.length}
+            isLast={current + 1 === questions.length}
           />
         )}
       </main>
