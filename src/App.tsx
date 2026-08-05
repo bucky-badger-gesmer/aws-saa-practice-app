@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { deck } from './data/deck'
-import type { Question } from './types'
+import type { Draft, Question, QuestionStatus } from './types'
 import FlashcardStage from './components/FlashcardStage'
 
 type DeckMode = 'ordered' | 'shuffled'
@@ -14,27 +14,53 @@ function shuffle(items: Question[]): Question[] {
   return copy
 }
 
+function isCorrectPick(question: Question, selected: number[]): boolean {
+  const correctCount = question.options.filter((option) => option.isCorrect).length
+  return selected.length === correctCount && selected.every((index) => question.options[index].isCorrect)
+}
+
 function App() {
   const [mode, setMode] = useState<DeckMode>('ordered')
   const [questions, setQuestions] = useState<Question[]>(deck)
   const [current, setCurrent] = useState(0)
-  const [selected, setSelected] = useState<number[]>([])
-  const [answered, setAnswered] = useState(false)
-  const [score, setScore] = useState(0)
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({})
   const [streak, setStreak] = useState(0)
   const [bestStreak, setBestStreak] = useState(0)
   const [finished, setFinished] = useState(false)
 
   const question = questions[current]
+  const draft = drafts[current] ?? { selected: [], answered: false }
   const correctCount = question.options.filter((option) => option.isCorrect).length
   const isMulti = correctCount > 1
-  const answeredCount = Math.min(current + (answered ? 1 : 0), questions.length)
+  const answeredCount = Object.values(drafts).filter((item) => item.answered).length
   const progress = (answeredCount / questions.length) * 100
+  const score = Object.entries(drafts)
+    .filter(([index, item]) => item.answered && isCorrectPick(questions[Number(index)], item.selected))
+    .length
+  const statuses: QuestionStatus[] = questions.map((q, index) => {
+    const item = drafts[index]
+    if (!item?.answered) return 'unanswered'
+    return isCorrectPick(q, item.selected) ? 'correct' : 'wrong'
+  })
 
-  const grade = (picks: number[]) => {
-    const correct = picks.length === correctCount && picks.every((index) => question.options[index].isCorrect)
-    if (correct) {
-      setScore((value) => value + 1)
+  const handleSelect = (index: number) => {
+    if (draft.answered) return
+    if (isMulti) {
+      const next = draft.selected.includes(index)
+        ? draft.selected.filter((item) => item !== index)
+        : draft.selected.length >= correctCount
+          ? draft.selected
+          : [...draft.selected, index]
+      setDrafts((prev) => ({ ...prev, [current]: { selected: next, answered: false } }))
+    } else {
+      setDrafts((prev) => ({ ...prev, [current]: { selected: [index], answered: false } }))
+    }
+  }
+
+  const handleSubmit = () => {
+    if (draft.answered || draft.selected.length !== correctCount) return
+    setDrafts((prev) => ({ ...prev, [current]: { ...prev[current]!, answered: true } }))
+    if (isCorrectPick(question, draft.selected)) {
       const nextStreak = streak + 1
       setStreak(nextStreak)
       setBestStreak((value) => Math.max(value, nextStreak))
@@ -43,28 +69,14 @@ function App() {
     }
   }
 
-  const handleSelect = (index: number) => {
-    if (answered) return
-    if (isMulti) {
-      setSelected((prev) =>
-        prev.includes(index) ? prev.filter((item) => item !== index) : [...prev, index],
-      )
-    } else {
-      setSelected([index])
-    }
-  }
-
-  const handleSubmit = () => {
-    if (selected.length === 0 || answered) return
-    setAnswered(true)
-    grade(selected)
+  const goTo = (index: number) => {
+    if (index < 0 || index >= questions.length || index === current) return
+    setCurrent(index)
   }
 
   const handleNext = () => {
     if (current + 1 < questions.length) {
       setCurrent((value) => value + 1)
-      setSelected([])
-      setAnswered(false)
     } else {
       setFinished(true)
     }
@@ -72,9 +84,7 @@ function App() {
 
   const resetSession = () => {
     setCurrent(0)
-    setSelected([])
-    setAnswered(false)
-    setScore(0)
+    setDrafts({})
     setStreak(0)
     setBestStreak(0)
     setFinished(false)
@@ -175,11 +185,12 @@ function App() {
             question={question}
             number={current + 1}
             total={questions.length}
-            selected={selected}
-            answered={answered}
+            draft={draft}
+            statuses={statuses}
             onSelect={handleSelect}
             onSubmit={handleSubmit}
             onNext={handleNext}
+            onNavigate={goTo}
             isLast={current + 1 === questions.length}
           />
         )}

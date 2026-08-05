@@ -15,3 +15,10 @@ export interface Question {
 }
 
 export type Deck = Question[]
+
+export interface Draft {
+  selected: number[]
+  answered: boolean
+}
+
+export type QuestionStatus = 'unanswered' | 'correct' | 'wrong'
