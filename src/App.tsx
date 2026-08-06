@@ -5,13 +5,19 @@ import FlashcardStage from './components/FlashcardStage'
 
 type DeckMode = 'ordered' | 'shuffled'
 
-function shuffle(items: Question[]): Question[] {
+function shuffle<T>(items: T[]): T[] {
   const copy = [...items]
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[copy[i], copy[j]] = [copy[j], copy[i]]
   }
   return copy
+}
+
+function prepareDeck(mode: DeckMode, shuffleAnswers: boolean): Question[] {
+  const ordered = mode === 'shuffled' ? shuffle(deck) : deck
+  if (!shuffleAnswers) return ordered
+  return ordered.map((question) => ({ ...question, options: shuffle(question.options) }))
 }
 
 function isCorrectPick(question: Question, selected: number[]): boolean {
@@ -21,6 +27,7 @@ function isCorrectPick(question: Question, selected: number[]): boolean {
 
 function App() {
   const [mode, setMode] = useState<DeckMode>('ordered')
+  const [shuffleAnswers, setShuffleAnswers] = useState(false)
   const [questions, setQuestions] = useState<Question[]>(deck)
   const [current, setCurrent] = useState(0)
   const [drafts, setDrafts] = useState<Record<number, Draft>>({})
@@ -93,12 +100,19 @@ function App() {
   const handleModeChange = (nextMode: DeckMode) => {
     if (nextMode === mode) return
     setMode(nextMode)
-    setQuestions(nextMode === 'shuffled' ? shuffle(deck) : deck)
+    setQuestions(prepareDeck(nextMode, shuffleAnswers))
+    resetSession()
+  }
+
+  const handleAnswerModeChange = (nextShuffle: boolean) => {
+    if (nextShuffle === shuffleAnswers) return
+    setShuffleAnswers(nextShuffle)
+    setQuestions(prepareDeck(mode, nextShuffle))
     resetSession()
   }
 
   const handleRestart = () => {
-    if (mode === 'shuffled') setQuestions(shuffle(deck))
+    setQuestions(prepareDeck(mode, shuffleAnswers))
     resetSession()
   }
 
@@ -140,6 +154,24 @@ function App() {
                 aria-pressed={mode === 'shuffled'}
               >
                 Shuffle
+              </button>
+            </div>
+            <div className="mode-toggle raised" role="group" aria-label="Answer order">
+              <button
+                type="button"
+                className={`mode-btn ${!shuffleAnswers ? 'mode-btn--on' : ''}`}
+                onClick={() => handleAnswerModeChange(false)}
+                aria-pressed={!shuffleAnswers}
+              >
+                Answers as written
+              </button>
+              <button
+                type="button"
+                className={`mode-btn ${shuffleAnswers ? 'mode-btn--on' : ''}`}
+                onClick={() => handleAnswerModeChange(true)}
+                aria-pressed={shuffleAnswers}
+              >
+                Shuffle answers
               </button>
             </div>
             <span className="status-pill raised">
