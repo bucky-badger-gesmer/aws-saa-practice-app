@@ -1,120 +1,142 @@
-import { useState, type CSSProperties } from 'react'
-import { deck } from './data/deck'
-import type { Draft, Question, QuestionStatus } from './types'
-import FlashcardStage from './components/FlashcardStage'
+import { useState, type CSSProperties } from 'react';
+import { deck } from './data/deck';
+import type { Draft, Question, QuestionStatus } from './types';
+import FlashcardStage from './components/FlashcardStage';
 
-type DeckMode = 'ordered' | 'shuffled'
+type DeckMode = 'ordered' | 'shuffled';
 
 function shuffle<T>(items: T[]): T[] {
-  const copy = [...items]
+  const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return copy
+  return copy;
 }
 
 function prepareDeck(mode: DeckMode, shuffleAnswers: boolean): Question[] {
-  const ordered = mode === 'shuffled' ? shuffle(deck) : deck
-  if (!shuffleAnswers) return ordered
-  return ordered.map((question) => ({ ...question, options: shuffle(question.options) }))
+  const ordered = mode === 'shuffled' ? shuffle(deck) : deck;
+  if (!shuffleAnswers) return ordered;
+  return ordered.map((question) => ({
+    ...question,
+    options: shuffle(question.options),
+  }));
 }
 
 function isCorrectPick(question: Question, selected: number[]): boolean {
-  const correctCount = question.options.filter((option) => option.isCorrect).length
-  return selected.length === correctCount && selected.every((index) => question.options[index].isCorrect)
+  const correctCount = question.options.filter(
+    (option) => option.isCorrect,
+  ).length;
+  return (
+    selected.length === correctCount &&
+    selected.every((index) => question.options[index].isCorrect)
+  );
 }
 
 function App() {
-  const [mode, setMode] = useState<DeckMode>('ordered')
-  const [shuffleAnswers, setShuffleAnswers] = useState(false)
-  const [questions, setQuestions] = useState<Question[]>(deck)
-  const [current, setCurrent] = useState(0)
-  const [drafts, setDrafts] = useState<Record<number, Draft>>({})
-  const [streak, setStreak] = useState(0)
-  const [bestStreak, setBestStreak] = useState(0)
-  const [finished, setFinished] = useState(false)
+  const [mode, setMode] = useState<DeckMode>('ordered');
+  const [shuffleAnswers, setShuffleAnswers] = useState(false);
+  const [questions, setQuestions] = useState<Question[]>(deck);
+  const [current, setCurrent] = useState(0);
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({});
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [finished, setFinished] = useState(false);
 
-  const question = questions[current]
-  const draft = drafts[current] ?? { selected: [], answered: false }
-  const correctCount = question.options.filter((option) => option.isCorrect).length
-  const isMulti = correctCount > 1
-  const answeredCount = Object.values(drafts).filter((item) => item.answered).length
-  const progress = (answeredCount / questions.length) * 100
-  const score = Object.entries(drafts)
-    .filter(([index, item]) => item.answered && isCorrectPick(questions[Number(index)], item.selected))
-    .length
+  const question = questions[current];
+  const draft = drafts[current] ?? { selected: [], answered: false };
+  const correctCount = question.options.filter(
+    (option) => option.isCorrect,
+  ).length;
+  const isMulti = correctCount > 1;
+  const answeredCount = Object.values(drafts).filter(
+    (item) => item.answered,
+  ).length;
+  const progress = (answeredCount / questions.length) * 100;
+  const score = Object.entries(drafts).filter(
+    ([index, item]) =>
+      item.answered && isCorrectPick(questions[Number(index)], item.selected),
+  ).length;
   const statuses: QuestionStatus[] = questions.map((q, index) => {
-    const item = drafts[index]
-    if (!item?.answered) return 'unanswered'
-    return isCorrectPick(q, item.selected) ? 'correct' : 'wrong'
-  })
+    const item = drafts[index];
+    if (!item?.answered) return 'unanswered';
+    return isCorrectPick(q, item.selected) ? 'correct' : 'wrong';
+  });
 
   const handleSelect = (index: number) => {
-    if (draft.answered) return
+    if (draft.answered) return;
     if (isMulti) {
       const next = draft.selected.includes(index)
         ? draft.selected.filter((item) => item !== index)
         : draft.selected.length >= correctCount
           ? draft.selected
-          : [...draft.selected, index]
-      setDrafts((prev) => ({ ...prev, [current]: { selected: next, answered: false } }))
+          : [...draft.selected, index];
+      setDrafts((prev) => ({
+        ...prev,
+        [current]: { selected: next, answered: false },
+      }));
     } else {
-      setDrafts((prev) => ({ ...prev, [current]: { selected: [index], answered: false } }))
+      setDrafts((prev) => ({
+        ...prev,
+        [current]: { selected: [index], answered: false },
+      }));
     }
-  }
+  };
 
   const handleSubmit = () => {
-    if (draft.answered || draft.selected.length !== correctCount) return
-    setDrafts((prev) => ({ ...prev, [current]: { ...prev[current]!, answered: true } }))
+    if (draft.answered || draft.selected.length !== correctCount) return;
+    setDrafts((prev) => ({
+      ...prev,
+      [current]: { ...prev[current]!, answered: true },
+    }));
     if (isCorrectPick(question, draft.selected)) {
-      const nextStreak = streak + 1
-      setStreak(nextStreak)
-      setBestStreak((value) => Math.max(value, nextStreak))
+      const nextStreak = streak + 1;
+      setStreak(nextStreak);
+      setBestStreak((value) => Math.max(value, nextStreak));
     } else {
-      setStreak(0)
+      setStreak(0);
     }
-  }
+  };
 
   const goTo = (index: number) => {
-    if (index < 0 || index >= questions.length || index === current) return
-    setCurrent(index)
-  }
+    if (index < 0 || index >= questions.length || index === current) return;
+    setCurrent(index);
+  };
 
   const handleNext = () => {
     if (current + 1 < questions.length) {
-      setCurrent((value) => value + 1)
+      setCurrent((value) => value + 1);
     } else {
-      setFinished(true)
+      setFinished(true);
     }
-  }
+  };
 
   const resetSession = () => {
-    setCurrent(0)
-    setDrafts({})
-    setStreak(0)
-    setBestStreak(0)
-    setFinished(false)
-  }
+    setCurrent(0);
+    setDrafts({});
+    setStreak(0);
+    setBestStreak(0);
+    setFinished(false);
+  };
 
   const handleModeChange = (nextMode: DeckMode) => {
-    if (nextMode === mode) return
-    setMode(nextMode)
-    setQuestions(prepareDeck(nextMode, shuffleAnswers))
-    resetSession()
-  }
+    if (nextMode === mode) return;
+    setMode(nextMode);
+    setQuestions(prepareDeck(nextMode, shuffleAnswers));
+    resetSession();
+  };
 
   const handleAnswerModeChange = (nextShuffle: boolean) => {
-    if (nextShuffle === shuffleAnswers) return
-    setShuffleAnswers(nextShuffle)
-    setQuestions(prepareDeck(mode, nextShuffle))
-    resetSession()
-  }
+    if (nextShuffle === shuffleAnswers) return;
+    setShuffleAnswers(nextShuffle);
+    setQuestions(prepareDeck(mode, nextShuffle));
+    resetSession();
+  };
 
   const handleRestart = () => {
-    setQuestions(prepareDeck(mode, shuffleAnswers))
-    resetSession()
-  }
+    setQuestions(prepareDeck(mode, shuffleAnswers));
+    resetSession();
+  };
 
   return (
     <div className="app-shell">
@@ -123,8 +145,8 @@ function App() {
           <p className="eyebrow">AWS SAA Practice</p>
           <h1>Flashcard drills</h1>
           <p className="sub">
-            Work through multiple-choice questions at your own pace. Select your answer, hit
-            submit, and review the explanation.
+            Work through multiple-choice questions at your own pace. Select your
+            answer, hit submit, and review the explanation.
           </p>
           <p className="study-link">
             <a
@@ -138,7 +160,11 @@ function App() {
         </div>
         <div className="header-stats rise">
           <div className="pill-row">
-            <div className="mode-toggle raised" role="group" aria-label="Question order">
+            <div
+              className="mode-toggle raised"
+              role="group"
+              aria-label="Question order"
+            >
               <button
                 type="button"
                 className={`mode-btn ${mode === 'ordered' ? 'mode-btn--on' : ''}`}
@@ -156,7 +182,11 @@ function App() {
                 Shuffle
               </button>
             </div>
-            <div className="mode-toggle raised" role="group" aria-label="Answer order">
+            <div
+              className="mode-toggle raised"
+              role="group"
+              aria-label="Answer order"
+            >
               <button
                 type="button"
                 className={`mode-btn ${!shuffleAnswers ? 'mode-btn--on' : ''}`}
@@ -176,7 +206,8 @@ function App() {
             </div>
             <span className="status-pill raised">
               <span className="led" aria-hidden="true" />
-              Score <b>
+              Score{' '}
+              <b>
                 {score} / {questions.length}
               </b>
             </span>
@@ -185,14 +216,24 @@ function App() {
               Streak <b>{streak}</b>
             </span>
           </div>
-            <div className="progress-row">
-              <div className="track" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={answeredCount} aria-label="Deck progress">
-                <div className="fill" style={{ '--w': `${progress}%` } as CSSProperties} />
-              </div>
-              <span className="progress-num">
-                {answeredCount}/{questions.length}
-              </span>
+          <div className="progress-row">
+            <div
+              className="track"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={questions.length}
+              aria-valuenow={answeredCount}
+              aria-label="Deck progress"
+            >
+              <div
+                className="fill"
+                style={{ '--w': `${progress}%` } as CSSProperties}
+              />
             </div>
+            <span className="progress-num">
+              {answeredCount}/{questions.length}
+            </span>
+          </div>
         </div>
       </header>
 
@@ -228,11 +269,9 @@ function App() {
         )}
       </main>
 
-      <footer className="app-footer">
-        Session score only
-      </footer>
+      <footer className="app-footer">Session score only</footer>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;

@@ -22,55 +22,66 @@
 //
 // Run: node scripts/build-deck.mjs   (or `npm run build:deck`)
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)))
-const questionsDir = process.env.QUESTIONS_DIR ?? join(root, 'questions')
-const outFile = process.env.DECK_OUT ?? join(root, 'src', 'data', 'deck.ts')
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const questionsDir = process.env.QUESTIONS_DIR ?? join(root, 'questions');
+const outFile = process.env.DECK_OUT ?? join(root, 'src', 'data', 'deck.ts');
 
 function parseQuestions(text, file) {
-  const lines = text.split(/\r?\n/)
-  const questions = []
-  const errors = []
+  const lines = text.split(/\r?\n/);
+  const questions = [];
+  const errors = [];
 
-  let current = null
-  let option = null
-  let mode = 'none' // none | prompt | option | rationale | explanation
+  let current = null;
+  let option = null;
+  let mode = 'none'; // none | prompt | option | rationale | explanation
 
   const finishOption = () => {
     if (option) {
-      option.text = option.text.trim()
-      if (option.text) current.options.push(option)
-      option = null
+      option.text = option.text.trim();
+      if (option.text) current.options.push(option);
+      option = null;
     }
-  }
+  };
 
   const finishQuestion = () => {
-    finishOption()
-    if (!current) return
-    const correct = current.options.filter((o) => o.isCorrect)
-    if (!current.prompt.trim()) errors.push({ file, line: current.line, message: 'missing prompt' })
-    if (!current.domain) errors.push({ file, line: current.line, message: 'missing Domain:' })
+    finishOption();
+    if (!current) return;
+    const correct = current.options.filter((o) => o.isCorrect);
+    if (!current.prompt.trim())
+      errors.push({ file, line: current.line, message: 'missing prompt' });
+    if (!current.domain)
+      errors.push({ file, line: current.line, message: 'missing Domain:' });
     if (current.options.length < 2)
-      errors.push({ file, line: current.line, message: 'fewer than 2 options' })
+      errors.push({
+        file,
+        line: current.line,
+        message: 'fewer than 2 options',
+      });
     if (correct.length === 0)
-      errors.push({ file, line: current.line, message: 'no correct option ([x])' })
-    if (!current.explanation.trim()) errors.push({ file, line: current.line, message: 'missing explanation' })
-    current.multiSelect = correct.length > 1
-    questions.push(current)
-    current = null
-  }
+      errors.push({
+        file,
+        line: current.line,
+        message: 'no correct option ([x])',
+      });
+    if (!current.explanation.trim())
+      errors.push({ file, line: current.line, message: 'missing explanation' });
+    current.multiSelect = correct.length > 1;
+    questions.push(current);
+    current = null;
+  };
 
   for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i]
-    const line = raw.trimEnd()
-    const trimmed = line.trim()
-    const lineNumber = i + 1
+    const raw = lines[i];
+    const line = raw.trimEnd();
+    const trimmed = line.trim();
+    const lineNumber = i + 1;
 
     if (trimmed.startsWith('### ')) {
-      finishQuestion()
+      finishQuestion();
       current = {
         line: lineNumber,
         domain: '',
@@ -78,138 +89,179 @@ function parseQuestions(text, file) {
         options: [],
         explanation: '',
         references: [],
-      }
-      mode = 'prompt'
-      continue
+      };
+      mode = 'prompt';
+      continue;
     }
 
     if (!current) {
-      if (trimmed) errors.push({ file, line: lineNumber, message: `content outside a question: ${trimmed.slice(0, 40)}` })
-      continue
+      if (trimmed)
+        errors.push({
+          file,
+          line: lineNumber,
+          message: `content outside a question: ${trimmed.slice(0, 40)}`,
+        });
+      continue;
     }
 
-    const optionMatch = trimmed.match(/^- \[([ x])\] (.*)$/)
+    const optionMatch = trimmed.match(/^- \[([ x])\] (.*)$/);
 
     if (optionMatch && !line.startsWith('  ')) {
-      finishOption()
-      option = { text: optionMatch[2], isCorrect: optionMatch[1] === 'x', rationale: '' }
-      mode = 'option'
-      continue
+      finishOption();
+      option = {
+        text: optionMatch[2],
+        isCorrect: optionMatch[1] === 'x',
+        rationale: '',
+      };
+      mode = 'option';
+      continue;
     }
 
     if (!line.startsWith('  ') && /^Explanation:/.test(trimmed)) {
-      finishOption()
-      mode = 'explanation'
-      current.explanation = trimmed.replace(/^Explanation:\s*/, '')
-      continue
+      finishOption();
+      mode = 'explanation';
+      current.explanation = trimmed.replace(/^Explanation:\s*/, '');
+      continue;
     }
 
     if (!line.startsWith('  ') && /^Reference:/.test(trimmed)) {
-      finishOption()
-      mode = 'none'
-      const url = trimmed.replace(/^Reference:\s*/, '').trim()
-      if (url && !current.references.includes(url)) current.references.push(url)
-      continue
+      finishOption();
+      mode = 'none';
+      const url = trimmed.replace(/^Reference:\s*/, '').trim();
+      if (url && !current.references.includes(url))
+        current.references.push(url);
+      continue;
     }
 
     if (!line.startsWith('  ') && /^Domain:/.test(trimmed)) {
-      finishOption()
-      mode = 'none'
-      current.domain = trimmed.replace(/^Domain:\s*/, '').trim()
-      continue
+      finishOption();
+      mode = 'none';
+      current.domain = trimmed.replace(/^Domain:\s*/, '').trim();
+      continue;
     }
 
     if (mode === 'prompt') {
-      if (trimmed) current.prompt += ' ' + trimmed
-      continue
+      if (trimmed) current.prompt += ' ' + trimmed;
+      continue;
     }
 
     if (mode === 'option' || mode === 'rationale') {
-      if (!trimmed) continue
+      if (!trimmed) continue;
       // Rationale and continuation lines may use any indentation (editors
       // reformat markdown freely); only the leading-whitespace matters.
       if (/^\s+Rationale:/.test(line)) {
-        option.rationale += ' ' + trimmed.replace(/^Rationale:\s*/, '')
-        mode = 'rationale'
-        continue
+        option.rationale += ' ' + trimmed.replace(/^Rationale:\s*/, '');
+        mode = 'rationale';
+        continue;
       }
       if (/^\s/.test(line)) {
-        option.text += ' ' + trimmed
-        continue
+        option.text += ' ' + trimmed;
+        continue;
       }
       // Unexpected non-indented content: option ended without a directive
-      errors.push({ file, line: lineNumber, message: `unexpected line (indent continuation lines): ${trimmed.slice(0, 40)}` })
-      mode = 'none'
-      continue
+      errors.push({
+        file,
+        line: lineNumber,
+        message: `unexpected line (indent continuation lines): ${trimmed.slice(0, 40)}`,
+      });
+      mode = 'none';
+      continue;
     }
 
     if (mode === 'explanation') {
-      if (trimmed) current.explanation += ' ' + trimmed
-      continue
+      if (trimmed) current.explanation += ' ' + trimmed;
+      continue;
     }
   }
 
-  finishQuestion()
-  return { questions, errors }
+  finishQuestion();
+  return { questions, errors };
 }
 
 function renderDeck(questions) {
   const body = questions
     .map((q) => {
-      const lines = ['  {', `    id: ${JSON.stringify(q.id)},`, `    domain: ${JSON.stringify(q.domain)},`, `    prompt: ${JSON.stringify(q.prompt)},`]
+      const lines = [
+        '  {',
+        `    id: ${JSON.stringify(q.id)},`,
+        `    domain: ${JSON.stringify(q.domain)},`,
+        `    prompt: ${JSON.stringify(q.prompt)},`,
+      ];
       const options = q.options
         .map((o) => {
-          const parts = [`{ text: ${JSON.stringify(o.text)}`, `isCorrect: ${o.isCorrect}`]
-          if (o.rationale.trim()) parts.push(`rationale: ${JSON.stringify(o.rationale.trim())}`)
-          return '      ' + parts.join(', ') + ' }'
+          const parts = [
+            `{ text: ${JSON.stringify(o.text)}`,
+            `isCorrect: ${o.isCorrect}`,
+          ];
+          if (o.rationale.trim())
+            parts.push(`rationale: ${JSON.stringify(o.rationale.trim())}`);
+          return '      ' + parts.join(', ') + ' }';
         })
-        .join(',\n')
-      lines.push(`    options: [\n${options},\n    ],`)
-      lines.push(`    explanation: ${JSON.stringify(q.explanation)},`)
+        .join(',\n');
+      lines.push(`    options: [\n${options},\n    ],`);
+      lines.push(`    explanation: ${JSON.stringify(q.explanation)},`);
       if (q.references.length > 0)
-        lines.push(`    references: [${q.references.map((r) => JSON.stringify(r)).join(', ')}],`)
-      if (q.multiSelect) lines.push('    multiSelect: true,')
-      lines.push('  }')
-      return lines.join('\n')
+        lines.push(
+          `    references: [${q.references.map((r) => JSON.stringify(r)).join(', ')}],`,
+        );
+      if (q.multiSelect) lines.push('    multiSelect: true,');
+      lines.push('  }');
+      return lines.join('\n');
     })
-    .join(',\n\n')
+    .join(',\n\n');
 
   return `// Generated by scripts/build-deck.mjs — do not edit.
 // Source: questions/*.md — run \`npm run build:deck\` to regenerate.
-import type { Deck } from '../types'
+import type { Deck } from '../types';
 
 export const deck: Deck = [
 ${body},
-]
-`
+];
+`;
 }
 
-const files = readdirSync(questionsDir).filter((f) => f.endsWith('.md'))
-let allQuestions = []
-const allErrors = []
+const files = readdirSync(questionsDir).filter((f) => f.endsWith('.md'));
+let allQuestions = [];
+const allErrors = [];
 
 for (const file of files) {
-  const numberMatch = file.match(/^(\d+)\.md$/)
+  const numberMatch = file.match(/^(\d+)\.md$/);
   if (!numberMatch) {
-    allErrors.push({ file, line: 1, message: 'file name must be a number (e.g. 01.md)' })
-    continue
+    allErrors.push({
+      file,
+      line: 1,
+      message: 'file name must be a number (e.g. 01.md)',
+    });
+    continue;
   }
-  const { questions, errors } = parseQuestions(readFileSync(join(questionsDir, file), 'utf8'), file)
-  if (questions.length > 1) errors.push({ file, line: 1, message: 'file contains multiple questions (one question per file)' })
-  if (questions.length === 0) errors.push({ file, line: 1, message: 'no question found in file' })
-  for (const q of questions) q.id = `saa-${numberMatch[1]}`
-  allQuestions.push(...questions)
-  allErrors.push(...errors)
+  const { questions, errors } = parseQuestions(
+    readFileSync(join(questionsDir, file), 'utf8'),
+    file,
+  );
+  if (questions.length > 1)
+    errors.push({
+      file,
+      line: 1,
+      message: 'file contains multiple questions (one question per file)',
+    });
+  if (questions.length === 0)
+    errors.push({ file, line: 1, message: 'no question found in file' });
+  for (const q of questions) q.id = `saa-${numberMatch[1]}`;
+  allQuestions.push(...questions);
+  allErrors.push(...errors);
 }
 
 // Deck order follows the numeric order of the file names
-allQuestions.sort((a, b) => Number(a.id.slice(4)) - Number(b.id.slice(4)))
+allQuestions.sort((a, b) => Number(a.id.slice(4)) - Number(b.id.slice(4)));
 
 if (allErrors.length > 0) {
-  for (const err of allErrors) console.error(`ERROR ${err.file}:${err.line} — ${err.message}`)
-  console.error(`\nbuild-deck failed with ${allErrors.length} error(s)`)
-  process.exit(1)
+  for (const err of allErrors)
+    console.error(`ERROR ${err.file}:${err.line} — ${err.message}`);
+  console.error(`\nbuild-deck failed with ${allErrors.length} error(s)`);
+  process.exit(1);
 }
 
-writeFileSync(outFile, renderDeck(allQuestions))
-console.log(`build-deck: wrote ${allQuestions.length} question(s) to ${outFile.replace(root, '.')}`)
+writeFileSync(outFile, renderDeck(allQuestions));
+console.log(
+  `build-deck: wrote ${allQuestions.length} question(s) to ${outFile.replace(root, '.')}`,
+);
