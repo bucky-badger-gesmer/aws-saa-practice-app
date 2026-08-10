@@ -419,6 +419,13 @@ h1 {
 }
 .study-link {
   margin-top: 0.7rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.study-sep {
+  color: var(--muted);
 }
 .study-link a {
   color: var(--accent);

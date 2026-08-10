@@ -156,6 +156,12 @@ function App() {
             >
               Study guide: SAA-C03 Domain 1
             </a>
+            <span className="study-sep" aria-hidden="true">
+              ·
+            </span>
+            <a href="https://open-exam-prep.com/practice/aws-solutions-architect" target="_blank" rel="noreferrer">
+              Open Exam Prep practice
+            </a>
           </p>
         </div>
         <div className="header-stats rise">
